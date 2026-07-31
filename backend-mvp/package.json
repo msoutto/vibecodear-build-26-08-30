@@ -1,0 +1,17 @@
+{
+  "name": "backend-mvp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate-samples": "node ./scripts/generate-samples.js",
+    "generate-large-samples": "node ./scripts/generate-samples.js --count=100 --prefix=large",
+    "start": "node ./bin/cli.js",
+    "test": "node --experimental-vm-modules ./node_modules/.bin/jest --runInBand",
+    "test:integration": "SKIP_INTEGRATION=false node --experimental-vm-modules ./node_modules/.bin/jest --runInBand --testPathPattern=integration",
+    "ci": "SKIP_INTEGRATION=true npm test"
+  },
+  "devDependencies": {
+    "jest": "^29.0.0"
+  }
+}
