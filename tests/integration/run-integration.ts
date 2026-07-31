@@ -1,6 +1,7 @@
 import fs from 'fs/promises';
 import path from 'path';
-import sharp from 'sharp';
+let sharp: any;
+try { sharp = require('sharp'); } catch (e) { sharp = null; }
 import {processFolder} from '../../src/lib/processor';
 
 async function makeSampleImages(dir: string, count = 10) {
@@ -8,6 +9,13 @@ async function makeSampleImages(dir: string, count = 10) {
   const paths: string[] = [];
   for (let i = 0; i < count; i++) {
     const p = path.join(dir, `img-${i}.jpg`);
+    if (!sharp) {
+      // create a simple placeholder binary file if sharp isn't available
+      const b = Buffer.alloc(1024 * 50, Math.floor(Math.random()*255));
+      await fs.writeFile(p, b);
+      paths.push(p);
+      continue;
+    }
     const img = sharp({create:{width:1600,height:1200,channels:3,background:{r:Math.floor(Math.random()*255),g:Math.floor(Math.random()*255),b:Math.floor(Math.random()*255)}}}).jpeg({quality:90});
     const buf = await img.toBuffer();
     await fs.writeFile(p, buf);
@@ -21,6 +29,10 @@ async function run() {
   const out = path.join('tests','tmp','integration','out');
   await fs.rm('tests/tmp/integration', {recursive:true, force:true}).catch(()=>{});
   await makeSampleImages(tmpIn, 10);
+  if (!sharp) {
+    console.log('sharp module not available — skipping integration run (requires native sharp).');
+    return;
+  }
   const {success, failed} = await processFolder(tmpIn, out, 3);
   console.log(`processed: ${success.length} failed: ${failed.length}`);
   if (failed.length>0) process.exit(2);

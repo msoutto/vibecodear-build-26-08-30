@@ -1,6 +1,16 @@
 import fs from 'fs/promises';
 import path from 'path';
-import sharp from 'sharp';
+
+let sharpModule: any = undefined;
+function getSharp() {
+  if (sharpModule !== undefined) return sharpModule;
+  try {
+    sharpModule = require('sharp');
+  } catch (e) {
+    sharpModule = null;
+  }
+  return sharpModule;
+}
 
 export interface ProcessResult {
   input: string;
@@ -10,7 +20,9 @@ export interface ProcessResult {
   steps: string[];
 }
 
-export async function convertBufferToWebp(buffer: Buffer, quality = 80): Promise<{data: Buffer; info: sharp.OutputInfo}> {
+export async function convertBufferToWebp(buffer: Buffer, quality = 80): Promise<{data: Buffer; info: any}> {
+  const sharp = getSharp();
+  if (!sharp) throw new Error('sharp module not available');
   const image = sharp(buffer, {limitInputPixels: false});
   const webp = image.webp({quality, effort: 6});
   const {data, info} = await webp.toBuffer({resolveWithObject: true});
@@ -29,6 +41,9 @@ async function writeSidecar(outPath: string, origName: string, width: number, he
 }
 
 export async function processImageFile(filePath: string, outDir: string, maxRetries = 2): Promise<ProcessResult> {
+  const sharp = getSharp();
+  if (!sharp) throw new Error('sharp module not available');
+
   const basename = path.basename(filePath, path.extname(filePath));
   const outWebp = path.join(outDir, `${basename}.webp`);
   const outJson = path.join(outDir, `${basename}.json`);
