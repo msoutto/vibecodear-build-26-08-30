@@ -1,0 +1,27 @@
+name: Backend MVP CI
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Node.js 18
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libvips-dev
+      - name: Install
+        run: |
+          cd backend-mvp
+          npm ci
+      - name: Run tests (unit + integration)
+        env:
+          SKIP_INTEGRATION: 'false'
+        run: |
+          cd backend-mvp
+          npm test
